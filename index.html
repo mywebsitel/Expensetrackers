@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expense Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#14171a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Expenses">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+  :root {
+    --bg: #14171a;
+    --panel: #1d2226;
+    --line: #2c333a;
+    --text: #eef0f2;
+    --muted: #8d97a1;
+    --plus: #5fcf9a;
+    --minus: #ff7a7a;
+    --gold: #d9b45f;
+    --online: #6cb2ff;
+    --cash: #d9b45f;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.4;
+    padding: 20px 16px 48px;
+  }
+  main { max-width: 520px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  h1 { font-size: 1.1rem; font-weight: 600; margin: 0; color: var(--muted); }
+  .hright { display: flex; gap: 8px; align-items: center; }
+  .cur { width: auto; padding: 6px; font-size: .85rem; }
+  .iconbtn { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; }
+  .iconbtn:hover { border-color: var(--gold); color: var(--gold); }
+
+  .balance {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px 20px;
+  }
+  .balance .label { color: var(--muted); font-size: .9rem; }
+  .balance .amount { font-size: 2.6rem; font-weight: 700; color: var(--gold); margin: 4px 0 16px; word-break: break-all; }
+  .neg { color: var(--minus) !important; }
+  .split { display: flex; gap: 12px; }
+  .split > div { flex: 1; background: var(--bg); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+  .split small { color: var(--muted); display: block; }
+  .split b { font-size: 1.1rem; word-break: break-all; }
+  .split .on b { color: var(--online); }
+  .split .off b { color: var(--cash); }
+
+  .inside { margin-top: 14px; }
+  .inside .cap { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: .85rem; margin-bottom: 8px; }
+  .link { background: none; border: 0; color: var(--online); cursor: pointer; font-size: .85rem; text-decoration: underline; padding: 0; }
+  .minis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .mini { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+  .mini small { display: block; color: var(--muted); font-size: .78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mini b { font-size: .95rem; color: var(--online); word-break: break-all; }
+
+  .rename { margin-top: 12px; display: grid; gap: 8px; }
+  .rename label { color: var(--muted); font-size: .8rem; }
+  .rename .hint { color: var(--muted); font-size: .8rem; }
+
+  .addmoney {
+    width: 100%; margin-top: 14px; padding: 13px;
+    background: var(--gold); color: var(--on-accent, #1a1405); border: 0; border-radius: 10px;
+    font-size: 1rem; font-weight: 700; cursor: pointer;
+  }
+  .addmoney:hover { filter: brightness(1.08); }
+
+  form {
+    margin-top: 18px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; padding: 16px; display: grid; gap: 10px;
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .opt {
+    padding: 11px 6px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--muted); font-size: 1rem; font-weight: 600; cursor: pointer;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+  }
+  .opt.active.plus { background: color-mix(in srgb, var(--plus) 15%, transparent); border-color: var(--plus); color: var(--plus); }
+  .opt.active.minus { background: color-mix(in srgb, var(--minus) 15%, transparent); border-color: var(--minus); color: var(--minus); }
+  .opt.active.online, .opt.active.acct { background: color-mix(in srgb, var(--online) 15%, transparent); border-color: var(--online); color: var(--online); }
+  .opt.active.cash { background: color-mix(in srgb, var(--cash) 15%, transparent); border-color: var(--cash); color: var(--cash); }
+  .formlabel { color: var(--muted); font-size: .85rem; margin-bottom: -4px; }
+  input, select {
+    width: 100%; padding: 12px; font-size: 1rem; color: var(--text);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+  }
+  input:focus, select:focus, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .submit {
+    padding: 12px; border: 0; border-radius: 10px; font-size: 1rem; font-weight: 600;
+    background: var(--text); color: var(--bg); cursor: pointer;
+  }
+
+  .tabs { margin-top: 26px; }
+  .subtabs { margin-top: 8px; }
+  .sum { display: flex; justify-content: space-between; align-items: center; margin: 12px 2px 10px; font-size: .9rem; color: var(--muted); gap: 8px; }
+  .sum b.in { color: var(--plus); }
+  .sum b.out { color: var(--minus); }
+  .clear { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: .85rem; text-decoration: underline; white-space: nowrap; }
+
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  li {
+    display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  }
+  li .info { flex: 1; min-width: 0; }
+  li .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li .date { color: var(--muted); font-size: .8rem; }
+  li .val { font-weight: 700; }
+  li.plus .val { color: var(--plus); }
+  li.minus .val { color: var(--minus); }
+  li .del { background: none; border: 0; color: var(--muted); font-size: 1.3rem; cursor: pointer; padding: 0 4px; }
+  li .del:hover { color: var(--minus); }
+  .empty { color: var(--muted); text-align: center; padding: 24px 0; }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+  .sheet { margin: 0; width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: grid; gap: 10px; }
+  .sheet h3 { margin: 0 0 2px; font-size: 1.1rem; color: var(--gold); }
+  .sheet .actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+  .sheet .cancel { padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); font-size: 1rem; font-weight: 600; cursor: pointer; }
+  .sheet .go { padding: 12px; border: 0; border-radius: 10px; font-size: 1rem; font-weight: 700; background: var(--gold); color: var(--on-accent, #1a1405); cursor: pointer; }
+  .balance.flash { animation: flash 1.2s ease; }
+  @keyframes flash { 0% { box-shadow: 0 0 0 0 var(--gold); } 100% { box-shadow: 0 0 0 16px transparent; } }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-weight: 600; z-index: 20; max-width: 90%; text-align: center; }
+  .ver { text-align: center; color: var(--muted); font-size: .75rem; margin-top: 28px; }
+  .export { margin-top: 26px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 10px; }
+  .dl { padding: 13px; border: 0; border-radius: 10px; font-size: 1rem; font-weight: 700; background: var(--plus); color: var(--on-plus, #07281a); cursor: pointer; }
+  .dl:hover { filter: brightness(1.08); }
+  .sheet.tall { max-height: 88vh; overflow-y: auto; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+  .preset { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: .85rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .preset i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; border: 1px solid rgba(128,128,128,.5); }
+  .crow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 0; }
+  .crow span { font-size: .95rem; }
+  .crow input[type=color] { width: 56px; height: 36px; padding: 2px; border-radius: 8px; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Expense Tracker</h1>
+    <div class="hright">
+    <button class="iconbtn" id="themeBtn" type="button" aria-label="Change colors"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+    <select id="cur" class="cur" aria-label="Currency">
+      <option value="₹">₹ INR</option>
+      <option value="$">$ USD</option>
+      <option value="€">€ EUR</option>
+      <option value="£">£ GBP</option>
+    </select>
+    </div>
+  </header>
+
+  <section class="balance">
+    <div class="label">Total money left</div>
+    <div class="amount" id="balance">0.00</div>
+    <div class="split">
+      <div class="on"><small>Online left</small><b id="balOnline">0.00</b></div>
+      <div class="off"><small>Cash left</small><b id="balCash">0.00</b></div>
+    </div>
+
+    <div class="inside">
+      <div class="cap">
+        <span>Inside Online</span>
+        <button class="link" id="renameToggle" type="button">✎ Rename</button>
+      </div>
+      <div class="minis">
+        <div class="mini"><small data-name="a1"></small><b data-bal="a1">0.00</b></div>
+        <div class="mini"><small data-name="a2"></small><b data-bal="a2">0.00</b></div>
+        <div class="mini"><small data-name="a3"></small><b data-bal="a3">0.00</b></div>
+      </div>
+      <div class="rename" id="renamePanel" hidden>
+        <label>Account 1 name <input data-rename="a1" type="text" maxlength="20"></label>
+        <label>Account 2 name <input data-rename="a2" type="text" maxlength="20"></label>
+        <label>Account 3 name <input data-rename="a3" type="text" maxlength="20"></label>
+        <div class="hint">Changes save as you type. Old entries keep their history.</div>
+      </div>
+    </div>
+
+    <button class="addmoney" id="addMoney" type="button">+ Add money</button>
+  </section>
+
+  <form id="form" autocomplete="off">
+    <div class="formlabel">Spend money</div>
+    <button type="button" class="opt minus active" id="btnMinus" style="width:100%">− Spend</button>
+    <div class="formlabel">Where</div>
+    <div class="row2">
+      <button type="button" class="opt online active" id="btnOnline">Online</button>
+      <button type="button" class="opt cash" id="btnCash">Cash</button>
+    </div>
+    <div id="acctBlock">
+      <div class="formlabel" style="margin-bottom:8px">Which online account</div>
+      <div class="row3">
+        <button type="button" class="opt acct active" data-pick="a1" data-name="a1"></button>
+        <button type="button" class="opt acct" data-pick="a2" data-name="a2"></button>
+        <button type="button" class="opt acct" data-pick="a3" data-name="a3"></button>
+      </div>
+    </div>
+    <input id="name" type="text" placeholder="Name (e.g. Lunch)" maxlength="60" required>
+    <input id="amount" type="number" inputmode="decimal" placeholder="Amount" min="0.01" step="0.01" required>
+    <button class="submit" id="saveBtn" type="button">Save</button>
+  </form>
+
+  <div class="tabs row2" role="tablist">
+    <button type="button" class="opt online active" id="tabOnline" role="tab">Online history</button>
+    <button type="button" class="opt cash" id="tabCash" role="tab">Cash history</button>
+  </div>
+  <div class="subtabs row3" id="subTabs">
+    <button type="button" class="opt acct active" data-sub="a1" data-name="a1"></button>
+    <button type="button" class="opt acct" data-sub="a2" data-name="a2"></button>
+    <button type="button" class="opt acct" data-sub="a3" data-name="a3"></button>
+  </div>
+  <div class="sum">
+    <span>Added <b class="in" id="sumIn">0.00</b> · Spent <b class="out" id="sumOut">0.00</b></span>
+    <button class="clear" id="clear" type="button">Clear</button>
+  </div>
+  <ul id="list"></ul>
+  <div class="export">
+    <div class="formlabel">Download history as Excel</div>
+    <select id="exportWhich" aria-label="Which transactions to download">
+      <option value="all">All transactions</option>
+      <option value="online">All Online</option>
+      <option value="cash">Cash only</option>
+      <option value="a1" data-name="a1"></option>
+      <option value="a2" data-name="a2"></option>
+      <option value="a3" data-name="a3"></option>
+    </select>
+    <button class="dl" id="exportBtn" type="button">⬇ Download Excel</button>
+  </div>
+  <div class="ver">Expense Tracker v11</div>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<div class="overlay" id="themeModal" hidden>
+  <div class="sheet tall">
+    <h3>Colors</h3>
+    <div class="formlabel">Quick themes</div>
+    <div class="presets" id="presets"></div>
+    <div class="formlabel" style="margin-top:6px">Change each color</div>
+    <div class="crow"><span>Background</span><input type="color" data-color="bg"></div>
+    <div class="crow"><span>Cards and boxes</span><input type="color" data-color="panel"></div>
+    <div class="crow"><span>Lines and borders</span><input type="color" data-color="line"></div>
+    <div class="crow"><span>Main text</span><input type="color" data-color="text"></div>
+    <div class="crow"><span>Faded text</span><input type="color" data-color="muted"></div>
+    <div class="crow"><span>Main button and total</span><input type="color" data-color="gold"></div>
+    <div class="crow"><span>Online</span><input type="color" data-color="online"></div>
+    <div class="crow"><span>Cash</span><input type="color" data-color="cash"></div>
+    <div class="crow"><span>Money in (+)</span><input type="color" data-color="plus"></div>
+    <div class="crow"><span>Money out (−)</span><input type="color" data-color="minus"></div>
+    <div class="actions">
+      <button type="button" class="cancel" id="themeReset">Reset</button>
+      <button type="button" class="go" id="themeDone">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="modal" hidden>
+  <form class="sheet" id="mForm" autocomplete="off">
+    <h3>Add money</h3>
+    <input id="mAmount" type="number" inputmode="decimal" placeholder="Amount" min="0.01" step="0.01" required>
+    <div class="formlabel">Where</div>
+    <div class="row2">
+      <button type="button" class="opt online active" id="mbtnOnline">Online</button>
+      <button type="button" class="opt cash" id="mbtnCash">Cash</button>
+    </div>
+    <div id="mAcctBlock">
+      <div class="formlabel" style="margin-bottom:8px">Which online account</div>
+      <div class="row3">
+        <button type="button" class="opt acct active" data-mpick="a1" data-name="a1"></button>
+        <button type="button" class="opt acct" data-mpick="a2" data-name="a2"></button>
+        <button type="button" class="opt acct" data-mpick="a3" data-name="a3"></button>
+      </div>
+    </div>
+    <input id="mName" type="text" placeholder="Note (e.g. Pocket money)" maxlength="60" required>
+    <div class="actions">
+      <button type="button" class="cancel" id="mCancel">Cancel</button>
+      <button type="button" class="go" id="mGo">Add money</button>
+    </div>
+  </form>
+</div>
+
+<script>
+(function () {
+  var KEY = "expense-tracker-v3";
+  var OLD_KEYS = ["expense-tracker-v2", "expense-tracker-v1"];
+  var DEFAULTS = { a1: "Paytm", a2: "GPay", a3: "Fampay" };
+  var ONLINE = ["a1", "a2", "a3"];
+  var state = { items: [], cur: "₹", names: { a1: "Paytm", a2: "GPay", a3: "Fampay" }, colors: {} };
+
+  var type = "minus";     // the form only spends; money is added with the gold button
+  var mode = "online";    // online or cash (form)
+  var pick = "a1";        // online account chosen in the form
+  var viewMain = "online";// history: online or cash
+  var viewSub = "a1";     // history: which online account
+  var mMode = "online";   // pop-up: online or cash
+  var mPick = "a1";       // pop-up: online account
+
+  var $ = function (id) { return document.getElementById(id); };
+  var all = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
+
+  function nameOf(k) {
+    if (k === "cash") return "Cash";
+    var n = (state.names[k] || "").trim();
+    return n || DEFAULTS[k];
+  }
+  function viewKey() { return viewMain === "cash" ? "cash" : viewSub; }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      for (var i = 0; !raw && i < OLD_KEYS.length; i++) raw = localStorage.getItem(OLD_KEYS[i]);
+      if (raw) {
+        var p = JSON.parse(raw);
+        if (p && Array.isArray(p.items)) {
+          state.items = p.items;
+          if (p.cur) state.cur = p.cur;
+          if (p.colors && typeof p.colors === "object") state.colors = p.colors;
+          if (p.names) {
+            ONLINE.forEach(function (k) { if (typeof p.names[k] === "string") state.names[k] = p.names[k]; });
+          }
+          state.items.forEach(function (it) {
+            if (!it.acct) it.acct = it.mode === "online" ? "a1" : "cash";
+          });
+        }
+      }
+    } catch (e) {}
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  var fmt = function (n) {
+    return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+  var money = function (n) { return (n < 0 ? "−" : "") + state.cur + fmt(Math.abs(n)); };
+
+  function totals(keys) {
+    var inc = 0, exp = 0;
+    state.items.forEach(function (i) {
+      if (keys.indexOf(i.acct) < 0) return;
+      if (i.type === "plus") inc += i.amount; else exp += i.amount;
+    });
+    return { inc: inc, exp: exp, bal: inc - exp };
+  }
+
+  function setNeg(el, bal) { el.classList.toggle("neg", bal < 0); }
+
+  function render() {
+    var allT = totals(ONLINE.concat(["cash"]));
+    var onT = totals(ONLINE);
+    var cashT = totals(["cash"]);
+
+    $("balance").textContent = money(allT.bal); setNeg($("balance"), allT.bal);
+    $("balOnline").textContent = money(onT.bal); setNeg($("balOnline"), onT.bal);
+    $("balCash").textContent = money(cashT.bal); setNeg($("balCash"), cashT.bal);
+    $("cur").value = state.cur;
+
+    all("[data-name]").forEach(function (el) { el.textContent = nameOf(el.getAttribute("data-name")); });
+    all("[data-bal]").forEach(function (el) {
+      var t = totals([el.getAttribute("data-bal")]);
+      el.textContent = money(t.bal); setNeg(el, t.bal);
+    });
+
+    // form state
+    $("btnOnline").classList.toggle("active", mode === "online");
+    $("btnCash").classList.toggle("active", mode === "cash");
+    $("acctBlock").hidden = mode !== "online";
+    all("[data-pick]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-pick") === pick); });
+
+    // pop-up state
+    $("mbtnOnline").classList.toggle("active", mMode === "online");
+    $("mbtnCash").classList.toggle("active", mMode === "cash");
+    $("mAcctBlock").hidden = mMode !== "online";
+    all("[data-mpick]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-mpick") === mPick); });
+
+    // history tabs
+    $("tabOnline").classList.toggle("active", viewMain === "online");
+    $("tabCash").classList.toggle("active", viewMain === "cash");
+    $("subTabs").hidden = viewMain !== "online";
+    all("[data-sub]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-sub") === viewSub); });
+
+    var key = viewKey();
+    var cur = totals([key]);
+    $("sumIn").textContent = money(cur.inc);
+    $("sumOut").textContent = money(cur.exp);
+
+    var list = $("list");
+    list.innerHTML = "";
+    var items = state.items.filter(function (i) { return i.acct === key; });
+    if (!items.length) {
+      var p = document.createElement("div");
+      p.className = "empty";
+      p.textContent = "No entries in " + nameOf(key) + " yet.";
+      list.appendChild(p);
+      return;
+    }
+    items.forEach(function (i) {
+      var li = document.createElement("li");
+      li.className = i.type;
+      var info = document.createElement("div");
+      info.className = "info";
+      var n = document.createElement("div");
+      n.className = "name";
+      n.textContent = i.name;
+      var d = document.createElement("div");
+      d.className = "date";
+      d.textContent = new Date(i.date).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      info.appendChild(n); info.appendChild(d);
+      var v = document.createElement("div");
+      v.className = "val";
+      v.textContent = (i.type === "plus" ? "+" : "−") + state.cur + fmt(i.amount);
+      var x = document.createElement("button");
+      x.className = "del";
+      x.type = "button";
+      x.setAttribute("aria-label", "Delete " + i.name);
+      x.textContent = "×";
+      x.addEventListener("click", function () {
+        state.items = state.items.filter(function (o) { return o.id !== i.id; });
+        save(); render();
+      });
+      li.appendChild(info); li.appendChild(v); li.appendChild(x);
+      list.appendChild(li);
+    });
+  }
+
+  // form controls
+  $("btnOnline").addEventListener("click", function () { mode = "online"; render(); });
+  $("btnCash").addEventListener("click", function () { mode = "cash"; render(); });
+  all("[data-pick]").forEach(function (b) {
+    b.addEventListener("click", function () { pick = b.getAttribute("data-pick"); render(); });
+  });
+
+  // history controls
+  $("tabOnline").addEventListener("click", function () { viewMain = "online"; render(); });
+  $("tabCash").addEventListener("click", function () { viewMain = "cash"; render(); });
+  all("[data-sub]").forEach(function (b) {
+    b.addEventListener("click", function () { viewSub = b.getAttribute("data-sub"); render(); });
+  });
+
+  // rename
+  $("renameToggle").addEventListener("click", function () {
+    var panel = $("renamePanel");
+    var opening = panel.hidden;
+    panel.hidden = !opening;
+    $("renameToggle").textContent = opening ? "Done" : "✎ Rename";
+    if (opening) {
+      all("[data-rename]").forEach(function (inp) { inp.value = nameOf(inp.getAttribute("data-rename")); });
+    }
+  });
+  all("[data-rename]").forEach(function (inp) {
+    inp.addEventListener("input", function () {
+      state.names[inp.getAttribute("data-rename")] = inp.value;
+      save(); render();
+    });
+    inp.addEventListener("blur", function () {
+      if (!inp.value.trim()) { inp.value = DEFAULTS[inp.getAttribute("data-rename")]; state.names[inp.getAttribute("data-rename")] = inp.value; save(); render(); }
+    });
+  });
+
+  function onEnter(fn) {
+    return function (e) { if (e.key === "Enter") { e.preventDefault(); fn(); } };
+  }
+  function notify(msg, quiet) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(notify.timer);
+    notify.timer = setTimeout(function () { t.hidden = true; }, 2800);
+    if (quiet) return;
+    var b = document.querySelector(".balance");
+    b.classList.remove("flash");
+    void b.offsetWidth;
+    b.classList.add("flash");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // add-money pop-up
+  function openModal() {
+    mMode = viewMain === "cash" ? "cash" : "online";
+    mPick = viewSub;
+    $("mAmount").value = "";
+    $("mName").value = "";
+    $("modal").hidden = false;
+    render();
+    setTimeout(function () { $("mAmount").focus(); }, 50);
+  }
+  function closeModal() { $("modal").hidden = true; }
+  $("addMoney").addEventListener("click", openModal);
+  $("mCancel").addEventListener("click", closeModal);
+  $("modal").addEventListener("click", function (e) { if (e.target === $("modal")) closeModal(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
+  $("mbtnOnline").addEventListener("click", function () { mMode = "online"; render(); });
+  $("mbtnCash").addEventListener("click", function () { mMode = "cash"; render(); });
+  all("[data-mpick]").forEach(function (b) {
+    b.addEventListener("click", function () { mPick = b.getAttribute("data-mpick"); render(); });
+  });
+  function submitModal() {
+    var amount = parseFloat($("mAmount").value);
+    var note = $("mName").value.trim();
+    if (!(amount > 0) && !note) { notify("Type an amount and a note first", true); $("mAmount").focus(); return; }
+    if (!(amount > 0)) { notify("Type an amount first", true); $("mAmount").focus(); return; }
+    if (!note) { notify("Type a note first", true); $("mName").focus(); return; }
+    var acct = mMode === "cash" ? "cash" : mPick;
+    state.items.unshift({
+      id: Date.now() + Math.random(),
+      name: note,
+      amount: amount, type: "plus", acct: acct,
+      date: new Date().toISOString()
+    });
+    save();
+    if (acct === "cash") { viewMain = "cash"; } else { viewMain = "online"; viewSub = acct; }
+    closeModal();
+    render();
+    notify("Added " + money(amount) + " to " + nameOf(acct));
+  }
+  $("mGo").addEventListener("click", submitModal);
+  $("mForm").addEventListener("submit", function (e) { e.preventDefault(); submitModal(); });
+  $("mAmount").addEventListener("keydown", onEnter(submitModal));
+  $("mName").addEventListener("keydown", onEnter(submitModal));
+
+  function submitForm() {
+    var name = $("name").value.trim();
+    var amount = parseFloat($("amount").value);
+    if (!name || !(amount > 0)) { notify("Type a name and an amount first", true); return; }
+    var acct = mode === "cash" ? "cash" : pick;
+    state.items.unshift({
+      id: Date.now() + Math.random(),
+      name: name, amount: amount, type: type, acct: acct,
+      date: new Date().toISOString()
+    });
+    save();
+    if (acct === "cash") { viewMain = "cash"; } else { viewMain = "online"; viewSub = acct; }
+    $("name").value = "";
+    $("amount").value = "";
+    render();
+    notify((type === "plus" ? "Added " : "Spent ") + money(amount) + (type === "plus" ? " to " : " from ") + nameOf(acct));
+  }
+  $("saveBtn").addEventListener("click", submitForm);
+  $("form").addEventListener("submit", function (e) { e.preventDefault(); submitForm(); });
+  $("name").addEventListener("keydown", onEnter(submitForm));
+  $("amount").addEventListener("keydown", onEnter(submitForm));
+
+  $("cur").addEventListener("change", function (e) {
+    state.cur = e.target.value; save(); render();
+  });
+
+  var confirmClear = false, t;
+  $("clear").addEventListener("click", function () {
+    var btn = $("clear");
+    if (!confirmClear) {
+      confirmClear = true;
+      btn.textContent = "Tap again to clear " + nameOf(viewKey());
+      t = setTimeout(function () { confirmClear = false; btn.textContent = "Clear"; }, 3000);
+    } else {
+      clearTimeout(t);
+      confirmClear = false;
+      btn.textContent = "Clear";
+      var key = viewKey();
+      state.items = state.items.filter(function (i) { return i.acct !== key; });
+      save(); render();
+    }
+  });
+
+  // ---------- Colors ----------
+  var VARS = { bg: "--bg", panel: "--panel", line: "--line", text: "--text", muted: "--muted", gold: "--gold", online: "--online", cash: "--cash", plus: "--plus", minus: "--minus" };
+  var THEME_DEFAULT = { bg: "#14171a", panel: "#1d2226", line: "#2c333a", text: "#eef0f2", muted: "#8d97a1", gold: "#d9b45f", online: "#6cb2ff", cash: "#d9b45f", plus: "#5fcf9a", minus: "#ff7a7a" };
+  var PRESETS = [
+    { name: "Dark Gold", colors: null },
+    { name: "Midnight", colors: { bg: "#0d1b2a", panel: "#14263a", line: "#24405c", text: "#e8f0f8", muted: "#8aa2bb", gold: "#4cc9f0", online: "#7aa7ff", cash: "#ffd166", plus: "#5fe0a8", minus: "#ff7a8a" } },
+    { name: "Forest", colors: { bg: "#0f1a14", panel: "#16261d", line: "#26402f", text: "#eaf5ee", muted: "#8fb09b", gold: "#8bd17c", online: "#6cc3e8", cash: "#e6c35c", plus: "#7be0a0", minus: "#ff8a7a" } },
+    { name: "Rose", colors: { bg: "#1c1216", panel: "#2a1a21", line: "#4a2c37", text: "#fbeef2", muted: "#c59aa8", gold: "#ff8fab", online: "#b69cff", cash: "#ffc2d1", plus: "#7be0b0", minus: "#ff6b6b" } },
+    { name: "Light", colors: { bg: "#f4f1ea", panel: "#ffffff", line: "#ddd6c8", text: "#1d2226", muted: "#6b7580", gold: "#b8860b", online: "#1b6fd1", cash: "#a8741a", plus: "#178a57", minus: "#d6453d" } }
+  ];
+  function lum(hex) {
+    var h = hex.replace("#", "");
+    var v = [0, 2, 4].map(function (i) {
+      var c = parseInt(h.substr(i, 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  }
+  function readable(hex) { return lum(hex) > 0.179 ? "#1a1405" : "#ffffff"; }
+  function applyTheme() {
+    var c = {};
+    Object.keys(THEME_DEFAULT).forEach(function (k) {
+      var v = state.colors && state.colors[k];
+      c[k] = /^#[0-9a-f]{6}$/i.test(v || "") ? v : THEME_DEFAULT[k];
+    });
+    var root = document.documentElement;
+    Object.keys(VARS).forEach(function (k) { root.style.setProperty(VARS[k], c[k]); });
+    root.style.setProperty("--on-accent", readable(c.gold));
+    root.style.setProperty("--on-plus", readable(c.plus));
+    root.style.colorScheme = lum(c.bg) > 0.4 ? "light" : "dark";
+  }
+  function syncPickers() {
+    all("[data-color]").forEach(function (inp) {
+      var k = inp.getAttribute("data-color");
+      inp.value = (state.colors && state.colors[k]) || THEME_DEFAULT[k];
+    });
+  }
+  PRESETS.forEach(function (pr) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "preset";
+    var dot = document.createElement("i");
+    dot.style.background = (pr.colors || THEME_DEFAULT).gold;
+    b.appendChild(dot);
+    b.appendChild(document.createTextNode(pr.name));
+    b.addEventListener("click", function () {
+      state.colors = pr.colors ? JSON.parse(JSON.stringify(pr.colors)) : {};
+      save(); applyTheme(); syncPickers();
+    });
+    $("presets").appendChild(b);
+  });
+  all("[data-color]").forEach(function (inp) {
+    inp.addEventListener("input", function () {
+      if (!state.colors) state.colors = {};
+      state.colors[inp.getAttribute("data-color")] = inp.value;
+      save(); applyTheme();
+    });
+  });
+  function openTheme() { syncPickers(); $("themeModal").hidden = false; }
+  function closeTheme() { $("themeModal").hidden = true; }
+  $("themeBtn").addEventListener("click", openTheme);
+  $("themeDone").addEventListener("click", closeTheme);
+  $("themeReset").addEventListener("click", function () { state.colors = {}; save(); applyTheme(); syncPickers(); });
+  $("themeModal").addEventListener("click", function (e) { if (e.target === $("themeModal")) closeTheme(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeTheme(); });
+
+  // ---------- Excel export (no libraries needed) ----------
+  function esc(t) {
+    return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function crc32(bytes) {
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < bytes.length; i++) {
+      crc ^= bytes[i];
+      for (var k = 0; k < 8; k++) crc = (crc >>> 1) ^ (0xEDB88320 & -(crc & 1));
+    }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function makeZip(files) {
+    var enc = new TextEncoder();
+    var chunks = [], central = [], offset = 0;
+    files.forEach(function (f) {
+      var nameB = enc.encode(f.name), data = enc.encode(f.text);
+      var crc = crc32(data), size = data.length;
+      var lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+      lh.setUint16(8, 0, true); lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true);
+      lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true);
+      lh.setUint16(26, nameB.length, true); lh.setUint16(28, 0, true);
+      chunks.push(new Uint8Array(lh.buffer), nameB, data);
+      var ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+      ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0x21, true);
+      ch.setUint32(16, crc, true); ch.setUint32(20, size, true); ch.setUint32(24, size, true);
+      ch.setUint16(28, nameB.length, true); ch.setUint16(30, 0, true); ch.setUint16(32, 0, true);
+      ch.setUint16(34, 0, true); ch.setUint16(36, 0, true); ch.setUint32(38, 0, true); ch.setUint32(42, offset, true);
+      central.push(new Uint8Array(ch.buffer), nameB);
+      offset += 30 + nameB.length + size;
+    });
+    var cdSize = 0;
+    central.forEach(function (c) { cdSize += c.length; });
+    var end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(4, 0, true); end.setUint16(6, 0, true);
+    end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+    end.setUint32(12, cdSize, true); end.setUint32(16, offset, true); end.setUint16(20, 0, true);
+    return new Blob(chunks.concat(central, [new Uint8Array(end.buffer)]),
+      { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  }
+
+  function buildSheet(rows, withFilters) {
+    var sst = [], sstMap = {}, sstCount = 0;
+    function si(text) {
+      sstCount++;
+      if (!(text in sstMap)) { sstMap[text] = sst.length; sst.push(text); }
+      return sstMap[text];
+    }
+    function str(ref, text, style) {
+      return '<c r="' + ref + '" t="s"' + (style ? ' s="' + style + '"' : "") + "><v>" + si(text) + "</v></c>";
+    }
+    function num(ref, n, style) {
+      return '<c r="' + ref + '"' + (style ? ' s="' + style + '"' : "") + "><v>" + n + "</v></c>";
+    }
+    var spent = rows.filter(function (i) { return i.type === "minus"; });
+    var added = rows.filter(function (i) { return i.type === "plus"; });
+
+    // Left block A-F = money spent, right block L-Q = money added
+    var L = ["A", "B", "C", "D", "E", "F"], R = ["L", "M", "N", "O", "P", "Q"];
+    var headL = ["Name of the thing", "Amount", "Date", "Time", "Cash", "Online"];
+    var headR = ["Name", "Amount", "Date", "Time", "Cash", "Online"];
+
+    function entryCells(it, c, r) {
+      var dt = new Date(it.date);
+      var local = dt.getTime() - dt.getTimezoneOffset() * 60000;
+      var day = Math.floor(local / 86400000);
+      var frac = (local - day * 86400000) / 86400000;
+      var out = str(c[0] + r, it.name) + num(c[1] + r, it.amount) +
+        num(c[2] + r, day + 25569, 2) + num(c[3] + r, frac.toFixed(6), 4);
+      if (it.acct === "cash") out += str(c[4] + r, "Cash");
+      else out += str(c[5] + r, nameOf(it.acct));
+      return out;
+    }
+
+    var xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+      '<cols><col min="1" max="1" width="26" customWidth="1"/><col min="2" max="3" width="12" customWidth="1"/><col min="4" max="4" width="11" customWidth="1"/><col min="5" max="5" width="9" customWidth="1"/><col min="6" max="6" width="14" customWidth="1"/><col min="7" max="11" width="5" customWidth="1"/><col min="12" max="12" width="26" customWidth="1"/><col min="13" max="14" width="12" customWidth="1"/><col min="15" max="15" width="11" customWidth="1"/><col min="16" max="16" width="9" customWidth="1"/><col min="17" max="17" width="14" customWidth="1"/></cols>' +
+      "<sheetData>" +
+      '<row r="1">' + str("L1", "Money Added", 3) + "</row>" +
+      '<row r="2">' +
+        headL.map(function (h, i) { return str(L[i] + "2", h, 1); }).join("") +
+        headR.map(function (h, i) { return str(R[i] + "2", h, 1); }).join("") +
+      "</row>";
+    var n = Math.max(spent.length, added.length);
+    for (var k = 0; k < n; k++) {
+      var r = k + 3;
+      xml += '<row r="' + r + '">' +
+        (spent[k] ? entryCells(spent[k], L, r) : "") +
+        (added[k] ? entryCells(added[k], R, r) : "") +
+        "</row>";
+    }
+    xml += '</sheetData><mergeCells count="1"><mergeCell ref="L1:Q1"/></mergeCells>';
+
+    var tables = [];
+    if (withFilters) {
+      if (spent.length) tables.push({ name: "Spent", ref: "A2:F" + (spent.length + 2), cols: headL });
+      if (added.length) tables.push({ name: "Added", ref: "L2:Q" + (added.length + 2), cols: headR });
+    }
+    if (tables.length) {
+      xml += '<tableParts count="' + tables.length + '">' +
+        tables.map(function (t, i) { return '<tablePart r:id="rId' + (i + 1) + '"/>'; }).join("") + "</tableParts>";
+    }
+    xml += "</worksheet>";
+    return { xml: xml, sst: sst, sstCount: sstCount, tables: tables };
+  }
+
+  function exportExcel() {
+    var which = $("exportWhich").value;
+    var keys = which === "all" ? ONLINE.concat(["cash"]) : which === "online" ? ONLINE : [which];
+    var rows = state.items.slice().reverse().filter(function (i) { return keys.indexOf(i.acct) >= 0; })
+      .sort(function (a, b) { return new Date(a.date) - new Date(b.date); });
+    if (!rows.length) { notify("Nothing to download yet", true); return; }
+
+    var withFilters = which === "all" || which === "online";
+    var built = buildSheet(rows, withFilters);
+
+    var H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    var REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    var tableOverrides = built.tables.map(function (t, i) {
+      return '<Override PartName="/xl/tables/table' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/>';
+    }).join("");
+    var files = [
+      { name: "[Content_Types].xml", text: H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>' + tableOverrides + '</Types>' },
+      { name: "_rels/.rels", text: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + REL + '/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+      { name: "xl/workbook.xml", text: H + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + REL + '"><sheets><sheet name="Transactions" sheetId="1" r:id="rId1"/></sheets></workbook>' },
+      { name: "xl/_rels/workbook.xml.rels", text: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + REL + '/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + REL + '/styles" Target="styles.xml"/><Relationship Id="rId3" Type="' + REL + '/sharedStrings" Target="sharedStrings.xml"/></Relationships>' },
+      { name: "xl/styles.xml", text: H + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="h:mm AM/PM"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>' },
+      { name: "xl/sharedStrings.xml", text: H + '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="' + built.sstCount + '" uniqueCount="' + built.sst.length + '">' + built.sst.map(function (t) { return '<si><t xml:space="preserve">' + esc(t) + "</t></si>"; }).join("") + "</sst>" },
+      { name: "xl/worksheets/sheet1.xml", text: built.xml }
+    ];
+    if (built.tables.length) {
+      files.push({ name: "xl/worksheets/_rels/sheet1.xml.rels", text: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + built.tables.map(function (t, i) {
+        return '<Relationship Id="rId' + (i + 1) + '" Type="' + REL + '/table" Target="../tables/table' + (i + 1) + '.xml"/>';
+      }).join("") + "</Relationships>" });
+      built.tables.forEach(function (t, i) {
+        files.push({ name: "xl/tables/table" + (i + 1) + ".xml", text: H + '<table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="' + (i + 1) + '" name="' + t.name + '" displayName="' + t.name + '" ref="' + t.ref + '" totalsRowShown="0"><autoFilter ref="' + t.ref + '"/><tableColumns count="' + t.cols.length + '">' + t.cols.map(function (c, j) { return '<tableColumn id="' + (j + 1) + '" name="' + esc(c) + '"/>'; }).join("") + '</tableColumns><tableStyleInfo showFirstColumn="0" showLastColumn="0" showRowStripes="0" showColumnStripes="0"/></table>' });
+      });
+    }
+
+    var blob = makeZip(files);
+    var label = which === "all" ? "all" : which === "online" ? "online" : nameOf(which);
+    var fileName = "expenses-" + label.replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-" + new Date().toISOString().slice(0, 10) + ".xlsx";
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    notify("Excel ready: " + rows.length + " rows", true);
+  }
+  $("exportBtn").addEventListener("click", exportExcel);
+
+  load();
+  applyTheme();
+  render();
+
+  // Offline support: after the first visit the app works with no internet.
+  if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
